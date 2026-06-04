@@ -4,7 +4,8 @@ import axios from "axios";
 function Vehicles() {
   const [vehicles, setVehicles] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
-  const [form, setForm] = useState({ VehicleCode: "", PlateNumber: "", VehicleType: "", Brand: "", Capacity: "", Status: "", PurchaseDate: "" });
+  const [form, setForm] = useState({ PlateNumber: "", Brand: "", Model: "", Year: "", VehicleType: "", PurchasePrice: "", Status: "Available" });
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => { fetchVehicles(); }, []);
 
@@ -12,100 +13,109 @@ function Vehicles() {
     try {
       const res = await axios.get("http://localhost:5000/api/vehicles");
       setVehicles(res.data);
-    } catch (err) { console.error("Error fetching vehicles"); }
+    } catch (err) { console.error("Error fetching fleet"); }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await axios.post("http://localhost:5000/api/vehicles", form);
-      setForm({ VehicleCode: "", PlateNumber: "", VehicleType: "", Brand: "", Capacity: "", Status: "", PurchaseDate: "" });
+      if (editingId) {
+        await axios.put(`http://localhost:5000/api/vehicles/${editingId}`, form);
+        setEditingId(null);
+      } else {
+        await axios.post("http://localhost:5000/api/vehicles", form);
+      }
+      setForm({ PlateNumber: "", Brand: "", Model: "", Year: "", VehicleType: "", PurchasePrice: "", Status: "Available" });
       fetchVehicles();
-    } catch (err) {
-      alert("Error logging vehicle configuration.");
-    }
+    } catch (err) { alert("Error updating fleet record."); }
   };
 
-  const filteredVehicles = vehicles.filter(v => 
-    v.VehicleCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    v.PlateNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    v.Brand.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const handleEdit = (v) => {
+    setEditingId(v.VehicleID);
+    setForm({ PlateNumber: v.PlateNumber, Brand: v.Brand, Model: v.Model, Year: v.Year, VehicleType: v.VehicleType, PurchasePrice: v.PurchasePrice, Status: v.Status });
+  };
+
+  const handleDelete = async (id) => {
+    if (confirm("Purge vehicle from track index?")) {
+      try {
+        await axios.delete(`http://localhost:5000/api/vehicles/${id}`);
+        fetchVehicles();
+      } catch (err) { alert("Asset linked to live records."); }
+    }
+  };
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <h3 className="font-bold text-sm text-slate-800 mb-4 uppercase tracking-wider">
-          📋 Vehicle Registry Form
+          {editingId ? "✍️ Update Asset Registry" : "🚗 Vehicle Fleet Form"}
         </h3>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Vehicle Asset Code</label>
-            <input type="text" placeholder="VH001" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-mono" required value={form.VehicleCode} onChange={e => setForm({...form, VehicleCode: e.target.value})} />
+            <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Plate Number</label>
+            <input type="text" placeholder="RRA 123A" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs uppercase" required value={form.PlateNumber} onChange={e => setForm({...form, PlateNumber: e.target.value})} />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Plate Registration</label>
-              <input type="text" placeholder="RAB123A" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-mono" required value={form.PlateNumber} onChange={e => setForm({...form, PlateNumber: e.target.value})} />
+              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Brand</label>
+              <input type="text" placeholder="Toyota" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.Brand} onChange={e => setForm({...form, Brand: e.target.value})} />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Vehicle Type</label>
-              <input type="text" placeholder="Truck/Bus" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.VehicleType} onChange={e => setForm({...form, VehicleType: e.target.value})} />
+              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Model</label>
+              <input type="text" placeholder="RAV4" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.Model} onChange={e => setForm({...form, Model: e.target.value})} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Brand / Make</label>
-              <input type="text" placeholder="Volvo" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.Brand} onChange={e => setForm({...form, Brand: e.target.value})} />
+              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Year</label>
+              <input type="number" placeholder="2022" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.Year} onChange={e => setForm({...form, Year: e.target.value})} />
             </div>
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Load Volume Limits</label>
-              <input type="text" placeholder="10 Tons" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.Capacity} onChange={e => setForm({...form, Capacity: e.target.value})} />
+              <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Type</label>
+              <input type="text" placeholder="SUV" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.VehicleType} onChange={e => setForm({...form, VehicleType: e.target.value})} />
             </div>
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Purchase Price (RWF)</label>
+            <input type="number" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.PurchasePrice} onChange={e => setForm({...form, PurchasePrice: e.target.value})} />
           </div>
           <div>
             <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Operational Status</label>
-            <select className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white" required value={form.Status} onChange={e => setForm({...form, Status: e.target.value})}>
-              <option value="">Select status...</option>
+            <select className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white" value={form.Status} onChange={e => setForm({...form, Status: e.target.value})}>
               <option value="Available">Available</option>
-              <option value="In-Service">In-Service</option>
+              <option value="Rented">Rented</option>
               <option value="Maintenance">Maintenance</option>
             </select>
           </div>
-          <div>
-            <label className="block text-[11px] font-bold text-slate-500 mb-0.5">Purchase Timeline Date</label>
-            <input type="date" className="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-xs" required value={form.PurchaseDate} onChange={e => setForm({...form, PurchaseDate: e.target.value})} />
-          </div>
           <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-xl text-xs transition">
-            Commit Fleet Asset Entry
+            Save Asset Log
           </button>
         </form>
       </div>
 
       <div className="xl:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div className="p-4 border-b border-slate-100">
-          <input type="text" placeholder="🔍 Search vehicles by Code, Plate, or Brand..." className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          <input type="text" placeholder="🔍 Search vehicles by Plate..." className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-500 uppercase">
               <tr>
-                <th className="p-3">Asset Code</th>
                 <th className="p-3">Plate Code</th>
-                <th className="p-3">Classification</th>
-                <th className="p-3">Capacity Parameters</th>
-                <th className="p-3">Status</th>
+                <th className="p-3">Description</th>
+                <th className="p-3">Price Status</th>
+                <th className="p-3 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filteredVehicles.map(v => (
-                <tr key={v.VehicleCode} className="hover:bg-slate-50/50">
-                  <td className="p-3 font-mono font-bold text-slate-600">{v.VehicleCode}</td>
+              {vehicles.filter(v => v.PlateNumber.toLowerCase().includes(searchTerm.toLowerCase())).map(v => (
+                <tr key={v.VehicleID} className="hover:bg-slate-50/50">
                   <td className="p-3 font-mono font-bold text-indigo-600">{v.PlateNumber}</td>
-                  <td className="p-3 font-medium text-slate-700">{v.Brand} {v.VehicleType}</td>
-                  <td className="p-3 text-slate-600">{v.Capacity}</td>
-                  <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${v.Status === 'Available' ? 'bg-emerald-50 text-emerald-700':'bg-amber-50 text-amber-700'}`}>{v.Status}</span>
+                  <td className="p-3 font-semibold text-slate-700">{v.Brand} {v.Model} <span className="text-[10px] text-slate-400 font-normal">({v.VehicleType} - {v.Year})</span></td>
+                  <td className="p-3 font-mono">{Number(v.PurchasePrice).toLocaleString()} RWF <br/><span className={`text-[10px] font-bold uppercase ${v.Status === 'Available' ? 'text-emerald-600' : 'text-amber-500'}`}>{v.Status}</span></td>
+                  <td className="p-3 text-center space-x-2">
+                    <button onClick={() => handleEdit(v)} className="text-blue-600 hover:underline">Edit</button>
+                    <button onClick={() => handleDelete(v.VehicleID)} className="text-red-600 hover:underline">Delete</button>
                   </td>
                 </tr>
               ))}

@@ -1,82 +1,176 @@
 import { useState, useEffect } from "react";
+import axios from "axios";
+
+// Configure axios instance defaults
+axios.defaults.withCredentials = true;
 
 function Reports() {
   const [reportData, setReportData] = useState([]);
-  const [totalFuel, setTotalFuel] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
 
   useEffect(() => {
-    fetchAggregatedReports();
+    fetchComprehensiveReports();
   }, []);
 
-  const fetchAggregatedReports = async () => {
-    const res = await fetch("http://localhost:5000/api/reports/trips");
-    if (res.ok) {
-      const data = await res.json();
-      setReportData(data);
-      const fuelSum = data.reduce((sum, trip) => sum + parseFloat(trip.FuelUsed || 0), 0);
-      setTotalFuel(fuelSum);
+  const fetchComprehensiveReports = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/reports/comprehensive");
+      setReportData(res.data);
+      setLoading(false);
+    } catch (err) {
+      console.error("Failed to compile target data matrix", err);
+      setLoading(false);
     }
   };
 
+  // Filter functionality across names, national IDs, or plate codes
+  const filteredData = reportData.filter(item => 
+    item.customer_fullname?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    item.customer_national_id?.includes(searchTerm) ||
+    item.vehicle_brand?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalRevenue = filteredData.reduce((sum, item) => sum + parseFloat(item.return_fee || 0), 0);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-sm font-bold text-slate-400 uppercase tracking-widest animate-pulse">Assembling Data Matrix...</div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Analytics KPI Section [cite: 131] */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Logged Trips</h4>
-          <p className="text-2xl font-black text-slate-800 mt-1">{reportData.length} Dispatches</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Aggregated Fuel Consumed</h4>
-          <p className="text-2xl font-black text-blue-600 mt-1">{totalFuel.toFixed(2)} Liters</p>
-        </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-          <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active In-Circulation Loops</h4>
-          <p className="text-2xl font-black text-amber-500 mt-1">
-            {reportData.filter(t => t.TripStatus !== 'Completed').length} En-Route
-          </p>
+      {/* Search & Action Bar */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-between items-center bg-white p-4 rounded-2xl border border-slate-200 shadow-sm print:hidden">
+        <input 
+          type="text" 
+          placeholder="🔍 Filter by Customer Name, National ID, or Vehicle Brand..." 
+          className="w-full sm:max-w-md px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:ring-2 focus:ring-blue-500"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="text-right hidden md:block">
+            <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Filtered Revenue</p>
+            <p className="text-sm font-black text-slate-800">{totalRevenue.toLocaleString()} RWF</p>
+          </div>
+          <button 
+            onClick={() => window.print()} 
+            className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all shadow-md shadow-slate-900/10"
+          >
+            🖨️ Export System PDF
+          </button>
         </div>
       </div>
 
-      {/* Main Examination Report Table [cite: 132] */}
+      {/* Main Report Document Sheet */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Comprehensive Transport Audit Trail Log</h3>
-          <button onClick={window.print} className="bg-blue-600 text-white font-bold px-3 py-1 rounded-lg text-[11px] hover:bg-blue-700 transition">Print PDF Document</button>
+        <div className="p-6 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">Comprehensive Master Rental Ledger</h3>
+            <p className="text-[11px] text-slate-400 font-medium mt-0.5">System Audit Reporting Engine — Real-time Instance</p>
+          </div>
+          <span className="text-[10px] bg-blue-50 border border-blue-200 px-3 py-1 rounded-full font-bold text-blue-700 uppercase tracking-wider">
+            Active Dataset: {filteredData.length} Logs
+          </span>
         </div>
+
+        {/* Dense 13-Column Responsive Scrolling Matrix */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-100 text-slate-600 font-bold uppercase border-b border-slate-200">
+          <table className="w-full text-left text-[11px] whitespace-nowrap border-collapse">
+            <thead className="bg-slate-100/80 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-200">
               <tr>
-                <th className="p-3">Trip ID</th>
-                <th className="p-3">Driver Name</th>
-                <th className="p-3">Plate Code</th>
-                <th className="p-3">Departure</th>
-                <th className="p-3">Destination</th>
-                <th className="p-3">Timelines</th>
-                <th className="p-3 text-right">Fuel Used</th>
-                <th className="p-3 text-center">Status</th>
+                <th className="p-3 pl-6">Customer Details</th>
+                <th className="p-3">National ID</th>
+                <th className="p-3">Vehicle Description</th>
+                <th className="p-3">Type & Year</th>
+                <th className="p-3 text-center">Reservation Date</th>
+                <th className="p-3 text-center">Rental Start</th>
+                <th className="p-3 text-center">Rental End</th>
+                <th className="p-3 text-center">Booking Status</th>
+                <th className="p-3 text-center">Dispatch Date</th>
+                <th className="p-3 text-center">Rental Status</th>
+                <th className="p-3 text-right pr-6">Return Fee</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 font-medium">
-              {reportData.map((report) => (
-                <tr key={report.TripID} className="hover:bg-slate-50/50">
-                  <td className="p-3 font-mono font-bold text-slate-600">{report.TripID}</td>
-                  <td className="p-3 text-slate-900">{report.DriverName || <span className="text-red-400 text-[10px]">Unmapped</span>}</td>
-                  <td className="p-3 font-mono text-indigo-600 font-bold">{report.PlateNumber || <span className="text-red-400 text-[10px]">Unmapped</span>}</td>
-                  <td className="p-3 text-slate-700">{report.DepartureLocation}</td>
-                  <td className="p-3 text-slate-700">{report.Destination}</td>
-                  <td className="p-3 text-slate-500">
-                    {report.DepartureDate.split("T")[0]} {report.ReturnDate ? `➔ ${report.ReturnDate.split("T")[0]}` : " (Open Loop)"}
+            <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+              {filteredData.map((report, idx) => (
+                <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
+                  {/* 1. Customer Fullname */}
+                  <td className="p-3 pl-6 font-bold text-slate-900">{report.customer_fullname}</td>
+                  
+                  {/* 2. Customer National ID */}
+                  <td className="p-3 font-mono text-slate-500 tracking-tight">{report.customer_national_id}</td>
+                  
+                  {/* 3 & 4. Vehicle Brand & Model */}
+                  <td className="p-3">
+                    <span className="font-semibold text-slate-800">{report.vehicle_brand}</span> 
+                    <span className="text-slate-400 mx-1">/</span> 
+                    <span className="text-slate-600">{report.vehicle_model}</span>
                   </td>
-                  <td className="p-3 text-right font-mono text-slate-900 font-bold">{report.FuelUsed} L</td>
+                  
+                  {/* 5 & 6. Year & Vehicle Type */}
+                  <td className="p-3 font-mono text-slate-500">
+                    {report.vehicle_type} <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-sans ml-1">{report.vehicle_year}</span>
+                  </td>
+                  
+                  {/* 7. Reservation Date */}
+                  <td className="p-3 text-center font-mono text-slate-500">
+                    {report.reservation_date ? report.reservation_date.split("T")[0] : "—"}
+                  </td>
+                  
+                  {/* 8. Rental Start */}
+                  <td className="p-3 text-center font-mono text-emerald-600 font-semibold">
+                    {report.rental_start ? report.rental_start.split("T")[0] : "—"}
+                  </td>
+                  
+                  {/* 9. Rental End Dates */}
+                  <td className="p-3 text-center font-mono text-red-600 font-semibold">
+                    {report.rental_end ? report.rental_end.split("T")[0] : "—"}
+                  </td>
+                  
+                  {/* 10. Reservation Status */}
                   <td className="p-3 text-center">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${report.TripStatus === 'Completed' ? 'bg-green-50 text-green-700' : 'bg-amber-50 text-amber-700'}`}>
-                      {report.TripStatus}
+                    <span className={`inline-block px-2 py-0.5 rounded font-sans text-[9px] font-bold uppercase tracking-wider border ${
+                      report.reservation_status === 'Confirmed' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' :
+                      report.reservation_status === 'Cancelled' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-amber-50 border-amber-200 text-amber-700'
+                    }`}>
+                      {report.reservation_status || 'Pending'}
                     </span>
+                  </td>
+                  
+                  {/* 11. Rental Date */}
+                  <td className="p-3 text-center font-mono text-slate-500">
+                    {report.rental_date ? report.rental_date.split("T")[0] : "Not Dispatched"}
+                  </td>
+
+                  {/* 12. Rental Status */}
+                  <td className="p-3 text-center">
+                    <span className={`inline-block px-2 py-0.5 rounded-full font-sans text-[9px] font-black uppercase tracking-widest ${
+                      report.rental_status === 'Active' ? 'bg-blue-600 text-white' :
+                      report.rental_status === 'Returned' ? 'bg-slate-200 text-slate-700' : 'bg-slate-100 text-slate-400'
+                    }`}>
+                      {report.rental_status || 'Not Started'}
+                    </span>
+                  </td>
+                  
+                  {/* 13. Return Fee */}
+                  <td className="p-3 text-right pr-6 font-mono font-bold text-slate-900 text-xs">
+                    {Number(report.return_fee).toLocaleString()} RWF
                   </td>
                 </tr>
               ))}
+
+              {filteredData.length === 0 && (
+                <tr>
+                  <td colSpan="11" className="p-8 text-center text-xs font-bold text-slate-400 uppercase tracking-widest">
+                    No active match sequences found inside local cluster matrix.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
