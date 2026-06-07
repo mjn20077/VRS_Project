@@ -1,13 +1,29 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 
+// Configure axios instance defaults
+axios.defaults.withCredentials = true;
+
 function Customers() {
   const [customers, setCustomers] = useState([]);
+  const [user, setUser] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [form, setForm] = useState({ FullName: "", NationalID: "", Phone: "", Email: "", Address: "" });
   const [editingId, setEditingId] = useState(null);
 
-  useEffect(() => { fetchCustomers(); }, []);
+  useEffect(() => { 
+    fetchUser();
+    fetchCustomers(); 
+  }, []);
+
+  const fetchUser = async () => {
+    try {
+      const res = await axios.get("http://localhost:5000/api/auth/me");
+      setUser(res.data.user);
+    } catch (err) {
+      console.error("Error fetching authentication context", err);
+    }
+  };
 
   const fetchCustomers = async () => {
     try {
@@ -38,11 +54,13 @@ function Customers() {
   };
 
   const handleDelete = async (id) => {
-    if (confirm("Delete this customer profile?")) {
+    if (confirm("Delete this customer profile permanently?")) {
       try {
         await axios.delete(`http://localhost:5000/api/customers/${id}`);
         fetchCustomers();
-      } catch (err) { alert("Delete sequence blocked. Customer has live files."); }
+      } catch (err) { 
+        alert(err.response?.data?.message || "Delete sequence blocked."); 
+      }
     }
   };
 
@@ -104,9 +122,13 @@ function Customers() {
                   <td className="p-3 font-semibold text-slate-700">{c.FullName}</td>
                   <td className="p-3 font-mono text-slate-600">{c.NationalID}</td>
                   <td className="p-3">{c.Phone} <br/><span className="text-[10px] text-slate-400">{c.Email} | {c.Address}</span></td>
-                  <td className="p-3 text-center space-x-2">
-                    <button onClick={() => handleEdit(c)} className="text-blue-600 hover:underline">Edit</button>
-                    <button onClick={() => handleDelete(c.CustomerID)} className="text-red-600 hover:underline">Delete</button>
+                  <td className="p-3 text-center space-x-3">
+                    <button onClick={() => handleEdit(c)} className="text-blue-600 hover:underline font-semibold">Edit</button>
+                    
+                    {/* Hano: Bouton ya Delete iboneka gusa niba uri Admin */}
+                    {user?.Role === 'Admin' && (
+                      <button onClick={() => handleDelete(c.CustomerID)} className="text-red-600 hover:underline font-semibold">Delete</button>
+                    )}
                   </td>
                 </tr>
               ))}

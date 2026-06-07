@@ -42,8 +42,8 @@ function LoginForm({ onAuthSuccess }) {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-indigo-950 p-4">
       <div className="bg-white/95 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full max-w-md border border-white/20">
         <div className="flex flex-col items-center mb-6">
-          <h2 className="text-2xl font-black text-slate-800 tracking-tight">VRS Subsystem</h2>
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Vehicle Rental Dashboard</p>
+          <h2 className="text-2xl font-black text-slate-800 tracking-tight">SWiftWheels Enterprises ltd</h2>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mt-1">Vehicle Rental and Reservation SUbSystem Login</p>
         </div>
 
         {error && <div className="mb-4 p-3 bg-red-50 text-red-600 text-xs font-bold rounded-xl border border-red-100 text-center">{error}</div>}

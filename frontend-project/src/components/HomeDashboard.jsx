@@ -4,7 +4,7 @@ function HomeDashboard({ setTab }) {
   return (
     <div className="space-y-8">
       <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-8 rounded-3xl shadow-xl text-white">
-        <h1 className="text-2xl md:text-3xl font-black mb-2">VRS Subsystem Operational Panel</h1>
+        <h1 className="text-2xl md:text-3xl font-black mb-2">SWiftWheels Enterprises ltd Operational Panel</h1>
         <p className="text-blue-100 text-sm max-w-xl leading-relaxed font-medium">
           Digital operational logs for Kigali transport lines. Maintain control metrics over fleet assets, reservations, and customer demographics logs.
         </p>

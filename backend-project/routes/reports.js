@@ -3,6 +3,18 @@ const router = express.Router();
 const db = require('../config/db'); // Your database connection pool
 
 router.get('/comprehensive', async (req, res) => {
+  const { period } = req.query; // Accepts: 'all', 'daily', 'weekly', 'monthly'
+  
+  let timeFilter = "";
+  
+  if (period === 'daily') {
+    timeFilter = "WHERE DATE(r.ReservationalDate) = CURDATE()";
+  } else if (period === 'weekly') {
+    timeFilter = "WHERE YEARWEEK(r.ReservationalDate, 1) = YEARWEEK(CURDATE(), 1)";
+  } else if (period === 'monthly') {
+    timeFilter = "WHERE YEAR(r.ReservationalDate) = YEAR(CURDATE()) AND MONTH(r.ReservationalDate) = MONTH(CURDATE())";
+  }
+
   const query = `
     SELECT 
       c.FullName AS customer_fullname,
@@ -11,16 +23,17 @@ router.get('/comprehensive', async (req, res) => {
       v.Model AS vehicle_model,
       v.Year AS vehicle_year,
       v.VehicleType AS vehicle_type,
-      r.Created_At AS reservation_date, -- Track when booking entry was made
+      r.ReservationalDate AS reservation_date, 
       r.StartDate AS rental_start,
       r.EndDate AS rental_end,
       r.ReservationalStatus AS reservation_status,
-      r.RentalDate AS rental_date,      -- Track when vehicle actually departed
-      r.RentalFee AS return_fee,        -- Financial clearing fee
+      r.RentalDate AS rental_date,      
+      r.RentalFee AS return_fee,        
       r.RentalStatus AS rental_status
     FROM Reservations r
-    INNER JOIN Customers c ON r.CustomerID = c.CustomerID
-    INNER JOIN Vehicles v ON r.VehicleID = v.VehicleID
+    LEFT JOIN Customers c ON r.CustomerID = c.CustomerID
+    LEFT JOIN Vehicles v ON r.VehicleID = v.VehicleID
+    ${timeFilter}
     ORDER BY r.ReservationID DESC
   `;
 
@@ -28,7 +41,10 @@ router.get('/comprehensive', async (req, res) => {
     const [results] = await db.execute(query);
     res.status(200).json(results);
   } catch (err) {
-    res.status(500).json({ message: "Database link failure during audit loop initialization.", error: err.message });
+    res.status(500).json({ 
+      message: "Database tracking failure during reporting runtime compilation.", 
+      error: err.message 
+    });
   }
 });
 
